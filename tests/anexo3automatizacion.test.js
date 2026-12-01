@@ -1,15 +1,16 @@
 /**
- * Pruebas de Anexo3_Automatizacion_v2.gs (herramientas del libro del Anexo 3).
+ * Pruebas de Anexo3_Automatizacion_v3.gs (herramientas del libro del Anexo 3).
  *
  *   node tests/anexo3automatizacion.test.js
  */
 const fs = require("fs"), os = require("os"), path = require("path");
-const FUENTE = path.join(__dirname, "..", "apps-script", "Anexo3_Automatizacion_v2.gs");
+const FUENTE = path.join(__dirname, "..", "apps-script", "Anexo3_Automatizacion_v3.gs");
 const destino = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "a3auto-")), "m.js");
 fs.writeFileSync(destino, fs.readFileSync(FUENTE, "utf8") + `
 var SpreadsheetApp = {};
 module.exports = { codigoBaseA3Auto_, separarCodigoA3Auto_, esProductoDeA3Auto_,
-  productosDeProcesoA3Auto_, estructuraSubprocesosA3Auto_, procesoDeFilaA3Auto_ };`);
+  productosDeProcesoA3Auto_, estructuraSubprocesosA3Auto_, procesoDeFilaA3Auto_,
+  sufijoFacultadA3Auto_, repararSufijosTextoA3Auto_ };`);
 const M = require(destino);
 
 let total = 0, fallas = 0;
@@ -87,6 +88,29 @@ bloque("De qué columna sale el proceso de cada fila", function () {
   chequear("fila de un bloque de nivel 2 con F combinada (vacía)",
     M.procesoDeFilaA3Auto_("", "PM.01.01.02_F02 REGULACIÓN").codigo === "PM.01.01.02");
   chequear("fila sin códigos", M.procesoDeFilaA3Auto_("", "") === null);
+});
+
+bloque("v3 — sufijo de facultad y reparación de __13", function () {
+  chequear("manda el nombre de la pestaña aunque J5 esté mal",
+    M.sufijoFacultadA3Auto_("F13_FCF", "PE.01_13") === "F13");
+  chequear("formato antiguo de pestaña", M.sufijoFacultadA3Auto_("13. FCF", "") === "F13");
+  chequear("sin pestaña válida, del código", M.sufijoFacultadA3Auto_("Otra", "PE.01_13") === "F13");
+  chequear("sin nada, F00", M.sufijoFacultadA3Auto_("Otra", "") === "F00");
+
+  chequear("PR.01__13 → PR.01_F13", M.repararSufijosTextoA3Auto_("PR.01__13", "F13") === "PR.01_F13");
+  chequear("código de ficha PE.01_13 → PE.01_F13",
+    M.repararSufijosTextoA3Auto_("PE.01_13", "F13") === "PE.01_F13");
+  chequear("varios códigos en la misma celda",
+    M.repararSufijosTextoA3Auto_("BE.01__13\n\nBE.02__13", "F13") === "BE.01_F13\n\nBE.02_F13");
+  chequear("un código correcto no cambia",
+    M.repararSufijosTextoA3Auto_("EN.07_F13 MALLA", "F13") === "EN.07_F13 MALLA");
+  chequear("el -P## de un producto no se toca",
+    M.repararSufijosTextoA3Auto_("PE.01.01_F13-P13 X", "F13") === "PE.01.01_F13-P13 X");
+  chequear("no pisa el código de otra facultad",
+    M.repararSufijosTextoA3Auto_("PR.01_F02", "F13") === "PR.01_F02");
+  chequear("FM: _1 no confunde _10",
+    M.repararSufijosTextoA3Auto_("PR.01_10", "F01") === "PR.01_10" &&
+    M.repararSufijosTextoA3Auto_("PM.03_01", "F01") === "PM.03_F01");
 });
 
 console.log("\n" + total + " comprobaciones, " + fallas + " fallas.");
