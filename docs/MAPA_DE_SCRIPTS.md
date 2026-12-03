@@ -37,7 +37,7 @@ activa. Menú **⚙️ Herramientas Anexo 3**.
 
 | Archivo | Qué hace |
 |---|---|
-| `Anexo3_Automatizacion_v3.gs` | Importa subprocesos (F–G), productos finales (H–I) y parciales (Registros) desde el Anexo 1; con nivel 2, F lleva el nivel 1 y G cada nivel 2 con sus productos; acepta el código `-P##`; codifica PR, EN y BE al escribir (`onEdit`); da formato a la ficha |
+| `Anexo3_Automatizacion_v4.gs` | Importa subprocesos (F–G), productos finales (H–I) y parciales (Registros) desde el Anexo 1; con nivel 2, F lleva el nivel 1 y G cada nivel 2 con sus productos; acepta el código `-P##`; codifica PR, EN y BE al escribir (`onEdit`); da formato a la ficha |
 
 `Anexo3_Automatizacion_v1.gs` y `_v2.gs` se conservan como referencia. La v3 toma el sufijo de facultad del nombre de la pestaña y agrega "Reparar sufijos de códigos".
 

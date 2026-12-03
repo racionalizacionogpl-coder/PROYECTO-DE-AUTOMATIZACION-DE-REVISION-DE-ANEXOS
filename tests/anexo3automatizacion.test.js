@@ -1,16 +1,17 @@
 /**
- * Pruebas de Anexo3_Automatizacion_v3.gs (herramientas del libro del Anexo 3).
+ * Pruebas de Anexo3_Automatizacion_v4.gs (herramientas del libro del Anexo 3).
  *
  *   node tests/anexo3automatizacion.test.js
  */
 const fs = require("fs"), os = require("os"), path = require("path");
-const FUENTE = path.join(__dirname, "..", "apps-script", "Anexo3_Automatizacion_v3.gs");
+const FUENTE = path.join(__dirname, "..", "apps-script", "Anexo3_Automatizacion_v4.gs");
 const destino = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "a3auto-")), "m.js");
-fs.writeFileSync(destino, fs.readFileSync(FUENTE, "utf8") + `
-var SpreadsheetApp = {};
+fs.writeFileSync(destino, `var SpreadsheetApp = { openById: function () { return { getSheetByName: function () { return globalThis.__anexo1; } }; } };
+` +
+  fs.readFileSync(FUENTE, "utf8") + `
 module.exports = { codigoBaseA3Auto_, separarCodigoA3Auto_, esProductoDeA3Auto_,
   productosDeProcesoA3Auto_, estructuraSubprocesosA3Auto_, procesoDeFilaA3Auto_,
-  sufijoFacultadA3Auto_, repararSufijosTextoA3Auto_ };`);
+  sufijoFacultadA3Auto_, repararSufijosTextoA3Auto_, actualizarProductosFinalesCore_ };`);
 const M = require(destino);
 
 let total = 0, fallas = 0;
@@ -111,6 +112,45 @@ bloque("v3 — sufijo de facultad y reparación de __13", function () {
   chequear("FM: _1 no confunde _10",
     M.repararSufijosTextoA3Auto_("PR.01_10", "F01") === "PR.01_10" &&
     M.repararSufijosTextoA3Auto_("PM.03_01", "F01") === "PM.03_F01");
+});
+
+bloque("v4 — productos por bloque de nivel 2", function () {
+  chequear("un -P de un nieto no es producto del abuelo",
+    !M.esProductoDeA3Auto_("PM.01.01.01_F02-P01 PLAN", "PM.01.01"));
+  chequear("pero sí de su padre", M.esProductoDeA3Auto_("PM.01.01.01_F02-P01 PLAN", "PM.01.01.01"));
+
+  // La ficha tal como quedó en FDCP: F y H combinadas sobre los tres niveles 2.
+  const { crearHoja } = require("./apoyo/hoja_mock.js");
+  const valores = {
+    87: { 6: "PM.01.01_F02 GESTIÓN CURRICULAR", 7: "PM.01.01.01_F02 DISEÑO",
+          8: "VIEJO-1\n\nVIEJO-2\n\nVIEJO-3", 9: "x" },
+    89: { 7: "PM.01.01.02_F02 SÍLABOS" },
+    92: { 7: "PM.01.01.03_F02 NORMATIVA" }
+  };
+  const hoja = crearHoja(valores, [[87, 6, 94, 6], [87, 8, 94, 8], [87, 9, 94, 9],
+                                   [87, 7, 88, 7], [89, 7, 91, 7], [92, 7, 94, 7]]);
+  const a1 = [
+    ["PM.01.01.01_F02-P01 PLAN CURRICULAR DE PREGRADO", "Final / Salida"],
+    ["PM.01.01.01_F02-P02 PLAN CURRICULAR DE MAESTRÍA", "Final / Salida"],
+    ["PM.01.01.02_F02-P01 SÍLABO DE PREGRADO", "Final / Salida"]
+  ];
+  globalThis.__anexo1 = { getLastRow: function () { return a1.length; },
+    getRange: function () { return { getValues: function () { return a1; } }; } };
+  const sin = [];
+  const n = M.actualizarProductosFinalesCore_(hoja, sin);
+  const mergeH = function (fila) {
+    return hoja.__merges.filter(function (m) { return m[1] === 8 && fila >= m[0] && fila <= m[2]; })[0];
+  };
+  chequear("se llenan los dos bloques con productos", n === 2);
+  chequear("bloque 1: solo sus productos, H combinada en 87–88",
+    hoja.__val(87, 8) === "PM.01.01.01_F02-P01\n\nPM.01.01.01_F02-P02" &&
+    mergeH(87)[0] === 87 && mergeH(87)[2] === 88);
+  chequear("bloque 2: su producto, H combinada en 89–91",
+    hoja.__val(89, 8) === "PM.01.01.02_F02-P01" && mergeH(89)[2] === 91);
+  chequear("bloque 3 sin productos: se avisa", sin.length === 1 && /PM\.01\.01\.03/.test(sin[0]));
+  chequear("y su H queda combinada solo en 92–94", mergeH(92)[0] === 92 && mergeH(92)[2] === 94);
+  chequear("F sigue combinada sobre los tres bloques",
+    hoja.__merges.some(function (m) { return m[1] === 6 && m[0] === 87 && m[2] === 94; }));
 });
 
 console.log("\n" + total + " comprobaciones, " + fallas + " fallas.");

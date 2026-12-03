@@ -15,7 +15,8 @@ Auditoría automática de los anexos de inventario de productos y procesos de la
 ## Contenido
 
 ```
-apps-script/Anexo3_Automatizacion_v3.gs  Herramientas del libro del Anexo 3 (menú ⚙️ Herramientas Anexo 3) — VIGENTE
+apps-script/Anexo3_Automatizacion_v4.gs  Herramientas del libro del Anexo 3 (menú ⚙️ Herramientas Anexo 3) — VIGENTE
+apps-script/Anexo3_Automatizacion_v3.gs  v3, conservada como referencia
 apps-script/Anexo3_Automatizacion_v2.gs  v2, conservada como referencia
 apps-script/Anexo3_Automatizacion_v1.gs  v1, conservada como referencia
 apps-script/AutoAnexo1_v2.gs             Genera los códigos de producto PADRE_F##-P## (va en el Apps Script del Anexo 1)
